@@ -1,5 +1,6 @@
 FROM python:3.9-slim
-LABEL io.hass.version="0.3.7" io.hass.type="addon" io.hass.arch="armhf|aarch64|i386|amd64"
+ARG BUILD_VERSION=dev
+LABEL io.hass.version="${BUILD_VERSION}" io.hass.type="addon" io.hass.arch="armhf|armv7|aarch64|i386|amd64"
 WORKDIR /opt/miscale
 COPY src /opt/miscale
 

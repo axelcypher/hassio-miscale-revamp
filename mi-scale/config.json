@@ -1,10 +1,10 @@
 {
   "name": "Xiaomi Mi Scale",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "slug": "xiaomi_mi_scale",
   "description": "Read weight measurements from a Xiaomi bathroom scale via Bluetooth (BLE)",
-  "url": "https://github.com/axelcypher/hassio-addons/tree/main/mi-scale",
-  "image": "ghcr.io/axelcypher/xiaomi-mi-scale-ha-add-on",
+  "url": "https://github.com/axelcypher/hassio-miscale-revamp/tree/main/mi-scale",
+  "image": "ghcr.io/axelcypher/hassio-miscale-revamp",
   "arch": ["armhf", "armv7", "aarch64", "amd64", "i386"],
   "startup": "application",
   "boot": "auto",

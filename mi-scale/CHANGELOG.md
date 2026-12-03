@@ -1,4 +1,11 @@
-## 0.3.8
+## [0.3.9] - 2026-12-03
+### Changed
+- Moved from the fork `axelcypher/hassio-addons` to the standalone repository `axelcypher/hassio-miscale-revamp` (full history kept).
+- Image is now `ghcr.io/axelcypher/hassio-miscale-revamp`.
+- New workflow with dev/release flow: checks on pull requests, `:dev` image from `dev`, release only from a `v*` tag.
+- `cmd.sh` gets a shebang.
+
+## [0.3.8] - 2026-03-19
 
 - add GitHub Actions workflow to build and publish multi-arch image to GitHub Container Registry (GHCR)
 - switch add-on image reference to GHCR image used by this repository

@@ -1,0 +1,162 @@
+name: Container image
+
+# Dev/Release flow (homelab standard):
+#   PR against dev or main -> checks + amd64 test build, nothing published
+#   push to dev            -> checks + multi-arch image :dev and :sha-<short>
+#   push to main           -> checks only
+#   tag vX.Y.Z (on main)   -> release: image :X.Y.Z, :vX.Y.Z, :latest + GitHub release
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/hassio-miscale-revamp
+  PLATFORMS: linux/386,linux/amd64,linux/arm/v6,linux/arm/v7,linux/arm64
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate JSON
+        run: |
+          jq empty repository.json
+          jq empty mi-scale/config.json
+          jq -e '.version and .slug and .image and .arch' mi-scale/config.json > /dev/null
+
+      - name: Repository and image point to this repo
+        run: |
+          repo_url="https://github.com/${GITHUB_REPOSITORY}"
+          test "$(jq -r '.url' repository.json)" = "$repo_url"
+          test "$(jq -r '.image' mi-scale/config.json)" = "$IMAGE"
+          jq -r '.url' mi-scale/config.json | grep -q "^${repo_url}/"
+
+      - name: Read add-on version
+        id: version
+        run: echo "version=$(jq -r '.version' mi-scale/config.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Version has a changelog entry
+        run: grep -q "^## \[${{ steps.version.outputs.version }}\]" mi-scale/CHANGELOG.md
+
+      - name: Tag matches add-on version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          test "${GITHUB_REF_NAME#v}" = "${{ steps.version.outputs.version }}" || {
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${{ steps.version.outputs.version }} in mi-scale/config.json"
+            exit 1
+          }
+
+      - name: Tag is on main
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::Tag ${GITHUB_REF_NAME} is not on main"
+            exit 1
+          }
+
+      - name: Python syntax
+        run: python3 -m py_compile mi-scale/src/*.py
+
+      - name: Shell scripts
+        run: shellcheck mi-scale/dockerscripts/*.sh
+
+  test-build:
+    name: Test build (amd64, not published)
+    if: github.event_name == 'pull_request'
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: ./mi-scale
+          platforms: linux/amd64
+          push: false
+          build-args: BUILD_VERSION=${{ needs.checks.outputs.version }}
+
+  image:
+    name: Build and push image
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v'))
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
+            type=sha,prefix=sha-,format=short,enable=${{ github.ref == 'refs/heads/dev' }}
+            type=semver,pattern={{version}}
+            type=semver,pattern=v{{version}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ./mi-scale
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: BUILD_VERSION=${{ needs.checks.outputs.version }}
+
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" {on=1; next}
+            on && /^## \[/ {exit}
+            on {print}
+          ' mi-scale/CHANGELOG.md > notes.md
+          printf '\nImage: `%s:%s`\n' "$IMAGE" "$version" >> notes.md
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag
