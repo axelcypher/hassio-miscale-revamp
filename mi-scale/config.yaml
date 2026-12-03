@@ -1,5 +1,5 @@
 name: Xiaomi Mi Scale
-version: "0.3.9"
+version: "0.3.10"
 slug: xiaomi_mi_scale
 description: Read weight measurements from a Xiaomi bathroom scale via Bluetooth (BLE)
 url: https://github.com/axelcypher/hassio-miscale-revamp/tree/main/mi-scale
