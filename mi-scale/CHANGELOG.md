@@ -1,4 +1,13 @@
-## 0.3.8
+## [0.3.9] - 2026-12-03
+### Changed
+- Moved from the fork `axelcypher/hassio-addons` to the standalone repository `axelcypher/hassio-miscale-revamp` (full history kept).
+- Image is now `ghcr.io/axelcypher/hassio-miscale-revamp`.
+- New workflow after the homelab CI standard for Home Assistant add-ons: addon-linter, hadolint and a multi-arch test build on pull requests, `:dev` image from `dev`, release only from a `v*` tag, which also sets the version in `config.yaml`.
+- `config.json` is now `config.yaml`.
+- Images only for `amd64` and `aarch64` (dropped `armhf`, `armv7`, `i386`).
+- Dockerfile without `build-essential`, pip without cache; `cmd.sh` gets a shebang.
+
+## [0.3.8] - 2026-03-19
 
 - add GitHub Actions workflow to build and publish multi-arch image to GitHub Container Registry (GHCR)
 - switch add-on image reference to GHCR image used by this repository
