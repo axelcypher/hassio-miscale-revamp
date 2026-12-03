@@ -14,7 +14,7 @@ import os
 import Xiaomi_Scale_Body_Metrics
 
 DEFAULT_DEBUG_LEVEL = "INFO"
-VERSION = "0.3.7"
+VERSION = os.environ.get("ADDON_VERSION", "dev")
 SUPERVISOR_WS_URL = "ws://supervisor/core/websocket"
 
 
@@ -121,7 +121,7 @@ try:
         sys.stdout.write(f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} - Loading Config From Add-On Options...\n")
         data = json.load(json_file)
         try:
-            DEBUG_LEVEL = data["DEBUG_LEVEL"]
+            DEBUG_LEVEL = str(data["DEBUG_LEVEL"]).strip().upper()
             if DEBUG_LEVEL not in ('CRITICAL','ERROR','WARNING','INFO','DEBUG','NOTSET'):
                 DEBUG_LEVEL = DEFAULT_DEBUG_LEVEL
                 logging.basicConfig(format='%(asctime)s - (%(levelname)s) %(message)s', level=DEBUG_LEVEL, datefmt='%Y-%m-%d %H:%M:%S')
