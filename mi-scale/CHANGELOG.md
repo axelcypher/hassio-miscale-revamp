@@ -1,3 +1,11 @@
+## [0.3.10] - 2026-12-03
+### Fixed
+- `DEBUG_LEVEL` is now read case-insensitively; the default `error` was rejected before and the add-on always logged at INFO.
+- Version in the start log comes from the image (`ADDON_VERSION`) instead of a hard-coded `0.3.7`.
+
+### Changed
+- Python 3.13 instead of 3.9 (end of life), `aiohttp` 3.13.5, `paho-mqtt` 1.6.1.
+
 ## [0.3.9] - 2026-12-03
 ### Changed
 - Moved from the fork `axelcypher/hassio-addons` to the standalone repository `axelcypher/hassio-miscale-revamp` (full history kept).
