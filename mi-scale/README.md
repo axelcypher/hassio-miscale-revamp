@@ -14,7 +14,7 @@ Reads weight measurements from Xiaomi Body Scales via Bluetooth. See [Documentat
 Add `https://github.com/axelcypher/hassio-miscale-revamp` as an add-on repository in Home Assistant and install the **Xiaomi Mi Scale** add-on from there.
 
 ## Image build & publish
-The workflow `.github/workflows/container-image.yml` builds a multi-arch image and publishes it to:
+`.github/workflows/ci.yml` calls the shared HA add-on workflow from [ci-workflows](https://github.com/axelcypher/ci-workflows) (`ha-addon.yml`). It builds a multi-arch image and publishes it to:
 
 `ghcr.io/axelcypher/hassio-miscale-revamp`
 
@@ -25,7 +25,7 @@ The workflow `.github/workflows/container-image.yml` builds a multi-arch image a
 | Push to `main` | checks only |
 | Tag `vX.Y.Z` on `main` | release: image `:X.Y.Z`, `:vX.Y.Z` and `:latest` (amd64, aarch64), then `version: "X.Y.Z"` in `mi-scale/config.yaml` on `main` and `dev`, GitHub release with the `CHANGELOG.md` entry |
 
-Only changes to `mi-scale/`, `repository.json` or the workflow start a run. Home Assistant pulls the image tag named in `version`, so the workflow sets the version only after the image is pushed.
+Home Assistant pulls the image tag named in `version`, so the workflow sets the version only after the image is pushed.
 
 Releasing: feature PRs go to `dev`, `main` only gets PRs from `dev`. Add a `## [X.Y.Z]` entry to `CHANGELOG.md` on `dev`, merge `dev` into `main`, then tag `vX.Y.Z` on `main`.
 
