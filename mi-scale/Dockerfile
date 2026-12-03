@@ -1,5 +1,6 @@
-FROM python:3.9-slim
+FROM python:3.13-slim
 ARG BUILD_VERSION=dev
+ENV ADDON_VERSION=${BUILD_VERSION}
 LABEL io.hass.version="${BUILD_VERSION}" io.hass.type="addon" io.hass.arch="aarch64|amd64"
 WORKDIR /opt/miscale
 COPY src /opt/miscale
