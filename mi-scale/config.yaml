@@ -7,12 +7,9 @@ image: ghcr.io/axelcypher/hassio-miscale-revamp
 arch:
 - amd64
 - aarch64
-startup: application
-boot: auto
 homeassistant_api: true
 panel_admin: false
 host_network: true
-apparmor: true
 privileged:
 - NET_ADMIN
 - SYS_ADMIN
