@@ -1,3 +1,10 @@
+## [0.3.11] - 2026-12-23
+### Fixed
+- The app now handles SIGTERM: it closes the websocket and exits with code 0. Before, the Supervisor warned "did not handle SIGTERM" on every stop. `cmd.sh` starts Python with `exec`, so the signal reaches it.
+
+### Changed
+- A lost connection to Home Assistant (every restart or update of Core) is logged as a warning, and as an error only after 30 failed attempts in a row (5 minutes).
+
 ## [0.3.10] - 2026-12-03
 ### Fixed
 - `DEBUG_LEVEL` is now read case-insensitively; the default `error` was rejected before and the add-on always logged at INFO.
