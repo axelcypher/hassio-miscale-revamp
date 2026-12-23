@@ -29,5 +29,8 @@ jobs:
       # Öffentlich: GitHub-hosted. Privat: RUNNER_PROFIL homelab = Docker-Runner, sonst Schalter CI_RUNNER (helen).
       runs-on: ${{ github.event.repository.private && (vars.RUNNER_PROFIL == 'homelab' && '["self-hosted","homelab"]' || vars.CI_RUNNER == 'helen' && '"helen-linux"' || '"ubuntu-latest"') || '"ubuntu-latest"' }}
       addon-dir: mi-scale
-      check-command: python3 -m py_compile mi-scale/src/*.py && shellcheck mi-scale/dockerscripts/*.sh
+      check-command: >-
+        python3 -m py_compile mi-scale/src/*.py && shellcheck mi-scale/dockerscripts/*.sh
+        && python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r mi-scale/src/requirements.txt
+        && /tmp/venv/bin/python -B -m unittest discover -s tests
     secrets: inherit
