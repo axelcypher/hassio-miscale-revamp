@@ -10,12 +10,14 @@ import paho.mqtt.publish as publish
 import sys
 import logging
 import os
+import signal
 
 import Xiaomi_Scale_Body_Metrics
 
 DEFAULT_DEBUG_LEVEL = "INFO"
 VERSION = os.environ.get("ADDON_VERSION", "dev")
 SUPERVISOR_WS_URL = "ws://supervisor/core/websocket"
+RETRIES_BEFORE_ERROR = 30  # 5 minutes; a restart of Home Assistant Core takes less
 
 
 
@@ -285,10 +287,13 @@ except FileNotFoundError as error:
 
 async def main(MISCALE_MAC):
     global OLD_MEASURE
+    # The Supervisor stops the app with SIGTERM: cancel the task, so the websocket is closed and the exit code is 0
+    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, asyncio.current_task().cancel)
     supervisor_token = os.environ.get("SUPERVISOR_TOKEN")
     if not supervisor_token:
         raise RuntimeError("SUPERVISOR_TOKEN is missing; cannot connect to Home Assistant Bluetooth proxy websocket")
 
+    failed_attempts = 0
     while True:
         try:
             async with aiohttp.ClientSession() as session:
@@ -313,6 +318,7 @@ async def main(MISCALE_MAC):
                             raise RuntimeError(f"Unable to subscribe to bluetooth advertisements: {message}")
                         if message.get("type") != "event":
                             continue
+                        failed_attempts = 0
                         event = message.get("event", {})
                         for advert in event.get("add", []):
                             address = advert.get("address", "").lower()
@@ -359,7 +365,10 @@ async def main(MISCALE_MAC):
                             except:
                                 pass
         except Exception as error:
-            logging.error(f"Bluetooth proxy connection failed, retrying in 10 seconds: {error}")
+            # Home Assistant Core closes the websocket on every restart; only an outage that lasts is an error
+            failed_attempts += 1
+            level = logging.WARNING if failed_attempts <= RETRIES_BEFORE_ERROR else logging.ERROR
+            logging.log(level, f"Bluetooth proxy connection failed, retrying in 10 seconds: {error}")
             await asyncio.sleep(10)
 
         
@@ -370,6 +379,8 @@ if __name__ == "__main__":
     logging.info(f"Initialization completed, step on scale to wake it up and get a weight value sent... Make sure the scale is within reach...")
     try:
         asyncio.run(main(MISCALE_MAC.lower()))
+    except asyncio.CancelledError:
+        logging.info("Stopped by the Supervisor")
     except Exception as error:
         logging.error(f"Unable to connect to Bluetooth: {error}")
         pass
