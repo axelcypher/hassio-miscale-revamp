@@ -1,7 +1,7 @@
 name: CI
 
 # Ruft den Standard-Workflow der Gruppe aus axelcypher/ci-workflows auf (Regeln: homelab-docs, GitHub-Repos nach Gruppen).
-# PR -> Prüfungen und Testbuild · Push dev -> Testbuild · Push main -> Prüfungen · Tag -> Release
+# PR -> Prüfungen und Testbuild · Push dev -> Testbuild · Push main mit neuer Version in CHANGELOG.md -> Release
 # In Repos namens template-* läuft nichts.
 
 on:
@@ -14,7 +14,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # ein Release läuft zu Ende
 
 permissions:
   contents: write
@@ -24,10 +24,15 @@ permissions:
 jobs:
   ci:
     if: ${{ !startsWith(github.event.repository.name, 'template-') }}
-    uses: axelcypher/ci-workflows/.github/workflows/ha-addon.yml@v1
+    # Commit statt @v1, bis v1 release-on-main kennt (ci-workflows #25)
+    uses: axelcypher/ci-workflows/.github/workflows/ha-addon.yml@aede0369a37a75b1148e023a2620f7e59623778b
     with:
       # Öffentlich: GitHub-hosted. Privat: RUNNER_PROFIL homelab = Docker-Runner, sonst Schalter CI_RUNNER (helen).
       runs-on: ${{ github.event.repository.private && (vars.RUNNER_PROFIL == 'homelab' && '["self-hosted","homelab"]' || vars.CI_RUNNER == 'helen' && '"helen-linux"' || '"ubuntu-latest"') || '"ubuntu-latest"' }}
       addon-dir: mi-scale
-      check-command: python3 -m py_compile mi-scale/src/*.py && shellcheck mi-scale/dockerscripts/*.sh
+      release-on-main: true
+      check-command: >-
+        python3 -m py_compile mi-scale/src/*.py && shellcheck mi-scale/dockerscripts/*.sh
+        && python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q -r mi-scale/src/requirements.txt
+        && /tmp/venv/bin/python -B -m unittest discover -s tests
     secrets: inherit
