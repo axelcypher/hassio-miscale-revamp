@@ -1,4 +1,4 @@
-## [0.3.11] - 2026-12-23
+## [0.3.11] - 2026-12-25
 ### Fixed
 - The app now handles SIGTERM: it closes the websocket and exits with code 0. Before, the Supervisor warned "did not handle SIGTERM" on every stop. `cmd.sh` starts Python with `exec`, so the signal reaches it.
 
