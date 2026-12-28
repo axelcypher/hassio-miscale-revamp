@@ -1,3 +1,10 @@
+## [0.3.12]
+### Changed
+- **Before the update:** if `MQTT_HOST` is `127.0.0.1` or `localhost`, set it to `core-mosquitto` (Mosquitto broker add-on) or the address of your broker. The add-on no longer uses the host network.
+
+### Security
+- Removed the host network, `NET_ADMIN`, `SYS_ADMIN` and the Bluetooth rules of the AppArmor profile. They have not been needed since 0.3.7, the measurements come from Home Assistant.
+
 ## [0.3.11] - 2026-12-25
 ### Fixed
 - The app now handles SIGTERM: it closes the websocket and exits with code 0. Before, the Supervisor warned "did not handle SIGTERM" on every stop. `cmd.sh` starts Python with `exec`, so the signal reaches it.

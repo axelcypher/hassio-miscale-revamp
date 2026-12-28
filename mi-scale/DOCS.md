@@ -27,7 +27,7 @@ Option | Type | Required | Description
 --- | --- | --- | ---
 MISCALE_MAC | string | Yes | MAC address of your scale
 MQTT_PREFIX | string | No | MQTT topic prefix, defaults to `miscale`
-MQTT_HOST | string | Yes | MQTT server, defaults to `127.0.0.1`
+MQTT_HOST | string | Yes | MQTT server, defaults to `core-mosquitto` (the Mosquitto broker add-on). `127.0.0.1` does not work: the add-on has no access to the host network
 MQTT_USERNAME | string | No | Username for MQTT server (comment out if not required)
 MQTT_PASSWORD | string | No | Password for MQTT (comment out if not required)
 MQTT_PORT | int | No | Port of your MQTT server, defaults to 1883

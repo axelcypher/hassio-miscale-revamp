@@ -3,35 +3,15 @@
 profile xiaomi_mi_scale flags=(attach_disconnected,mediate_deleted) {
     #include <abstractions/base>
 
-    # Capabilities
-    network,
-    capability,
     file,
 
-    # ###
-    # included from https://github.com/edgexfoundry-holding/device-bluetooth-c/blob/main/docker-ble-policy
-    # ###
-    dbus (send, receive) bus=system peer=(name=org.bluez, label=unconfined),
-    dbus (send, receive) bus=system interface=org.freedesktop.DBus peer=(label=unconfined),
-
-    # ###
-    # included from https://github.com/jdstrand/snapd/blob/4befc00e3318a3231e96b38b575bf6e637ddad6c/interfaces/builtin/bluez.go
-    # ###
-    dbus (receive, send)
-      bus=system
-      interface=org.bluez.*
-      peer=(label=unconfined),
-    dbus (receive, send)
-      bus=system
-      path=/org/bluez{,/**}
-      interface=org.freedesktop.DBus.*
-      peer=(label=unconfined),
-    dbus (receive, send)
-      bus=system
-      path=/
-      interface=org.freedesktop.DBus.*
-      peer=(label=unconfined),
-
+    # Network: Home Assistant websocket API, MQTT, DNS
+    network inet stream,
+    network inet6 stream,
+    network inet dgram,
+    network inet6 dgram,
+    network netlink raw,
+    network unix,
 
     # ###
     # included from https://developers.home-assistant.io/docs/add-ons/presentation#apparmor
