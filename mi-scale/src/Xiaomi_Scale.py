@@ -51,7 +51,16 @@ def MQTT_discovery():
     logging.info(f"MQTT Discovery Setup Completed...")
 
 def check_weight(user, weight):
-    return weight > user.GT and weight < user.LT
+    return weight >= user.GT and weight < user.LT
+
+def user_problem(user):
+    """What is wrong with the options of a user, None if they can be used"""
+    if user.SEX.lower() not in ('male', 'female'):
+        return "SEX has to be male or female"
+    try:
+        GetAge(user.DOB)
+    except ValueError:
+        return "DOB has to be a date like 1990-12-31"
 
 def GetAge(d1):
     d1 = datetime.strptime(d1, "%Y-%m-%d")
@@ -69,21 +78,24 @@ def MQTT_publish(weight, unit, mitdatetime, hasImpedance, miimpedance):
             matcheduser = user
             break
     if matcheduser is None:
+        logging.error("Measurement dropped: no user with a matching range, check GT and LT")
         return
     height = matcheduser.HEIGHT
     age = GetAge(matcheduser.DOB)
     sex = matcheduser.SEX.lower()
     name = matcheduser.NAME
 
-    lib = Xiaomi_Scale_Body_Metrics.bodyMetrics(calcweight, height, age, sex, 0)
     message = '{'
     message += '"weight":' + "{:.2f}".format(weight)
     message += ',"weight_unit":"' + str(unit) + '"'
-    message += ',"bmi":' + "{:.2f}".format(lib.getBMI())
-    message += ',"basal_metabolism":' + "{:.2f}".format(lib.getBMR())
-    message += ',"visceral_fat":' + "{:.2f}".format(lib.getVisceralFat())
+    hasMetrics = calcweight >= 10  # the formulas do not work below
+    if hasMetrics:
+        lib = Xiaomi_Scale_Body_Metrics.bodyMetrics(calcweight, height, age, sex, 0)
+        message += ',"bmi":' + "{:.2f}".format(lib.getBMI())
+        message += ',"basal_metabolism":' + "{:.2f}".format(lib.getBMR())
+        message += ',"visceral_fat":' + "{:.2f}".format(lib.getVisceralFat())
 
-    if hasImpedance:
+    if hasMetrics and hasImpedance:
         lib = Xiaomi_Scale_Body_Metrics.bodyMetrics(calcweight, height, age, sex, int(miimpedance))
         bodyscale = ['Obese', 'Overweight', 'Thick-set', 'Lack-exercise', 'Balanced', 'Balanced-muscular', 'Skinny', 'Balanced-skinny', 'Skinny-muscular']
         message += ',"lean_body_mass":' + "{:.2f}".format(lib.getLBMCoefficient())
@@ -264,6 +276,10 @@ try:
                 user = json.loads(user, object_hook=customUserDecoder)
                 if user.GT > user.LT:
                     raise ValueError("GT can not be larger than LT - user {user.Name}")  
+                problem = user_problem(user)
+                if problem:
+                    logging.error(f"User {user.NAME} is ignored: {problem}")
+                    continue
                 USERS.append(user)
             except:
                 logging.error(f"{sys.exc_info()[1]}")
@@ -345,8 +361,9 @@ async def main(MISCALE_MAC):
                                     if OLD_MEASURE != round(measured, 2) + int(miimpedance):
                                         OLD_MEASURE = round(measured, 2) + int(miimpedance)
                                         MQTT_publish(round(measured, 2), unit, str(datetime.now().strftime('%Y-%m-%dT%H:%M:%S+00:00')), hasImpedance, miimpedance)
-                            except:
-                                pass
+                            except (Exception, SystemExit) as error:  # the body metrics call exit() on impossible values
+                                if '0000181b-0000-1000-8000-00805f9b34fb' in (service_data or {}):
+                                    logging.error(f"Measurement dropped: {error!r}")
                             try:
                                 ### Xiaomi V1 Scale ###
                                 data = service_data['0000181d-0000-1000-8000-00805f9b34fb']
@@ -362,8 +379,9 @@ async def main(MISCALE_MAC):
                                     if OLD_MEASURE != round(measured, 2):
                                         OLD_MEASURE = round(measured, 2)
                                         MQTT_publish(round(measured, 2), unit, str(datetime.now().strftime('%Y-%m-%dT%H:%M:%S+00:00')), "", "")
-                            except:
-                                pass
+                            except (Exception, SystemExit) as error:  # the body metrics call exit() on impossible values
+                                if '0000181d-0000-1000-8000-00805f9b34fb' in (service_data or {}):
+                                    logging.error(f"Measurement dropped: {error!r}")
         except Exception as error:
             # Home Assistant Core closes the websocket on every restart; only an outage that lasts is an error
             failed_attempts += 1
