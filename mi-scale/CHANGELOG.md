@@ -1,3 +1,16 @@
+## [0.3.12]
+### Changed
+- **Before the update:** if `MQTT_HOST` is `127.0.0.1` or `localhost`, set it to `core-mosquitto` (Mosquitto broker add-on) or the address of your broker. The add-on no longer uses the host network.
+
+### Security
+- Removed the host network, `NET_ADMIN`, `SYS_ADMIN` and the Bluetooth rules of the AppArmor profile. They have not been needed since 0.3.7, the measurements come from Home Assistant.
+
+### Fixed
+- Measurements no longer disappear without a word: if the weight fits no user or a value cannot be used, the log says so (without the weight).
+- A user with a wrong `SEX` or `DOB` is named in the log at the start and ignored; the other users keep working.
+- A weight exactly on the limit between two users belongs to the upper one (`GT` is now included).
+- Below 10 kg the weight is published without body values; before, nothing was published at all.
+
 ## [0.3.11] - 2026-12-25
 ### Fixed
 - The app now handles SIGTERM: it closes the websocket and exits with code 0. Before, the Supervisor warned "did not handle SIGTERM" on every stop. `cmd.sh` starts Python with `exec`, so the signal reaches it.

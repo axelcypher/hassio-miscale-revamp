@@ -129,14 +129,12 @@ class People(AddOnTest):
         await self.weigh(v2(44.95), v2(95), v2(40, 503), v2(72.45))
         self.assertEqual(self.weights(), [("Bob", 72.45, "kg")])
 
-    @bug("HM-1: a weight that fits nobody is dropped without a word")
     async def test_nobody_is_reported(self):
         await self.start()
         await self.weigh(v2(95))
         await self.stop()
         self.assertRegex(self.log, "(?i)no .*(user|person)")
 
-    @bug("HM-1: a weight exactly on the limit between two people belongs to neither")
     async def test_on_the_limit(self):
         await self.start()
         await self.weigh(v2(65))
@@ -150,15 +148,12 @@ class People(AddOnTest):
         await self.stop()
         return someone["NAME"] in self.log
 
-    @bug("HM-1: a date of birth that cannot be read stops all values of the person without a word")
     async def test_date_of_birth(self):
         self.assertTrue(await self.reported(person("Ada", 45, 65, DOB="01.01.1990"), v2(58.3), v2(58.3, 540)))
 
-    @bug("HM-1: SEX other than male or female stops the body values of the person without a word")
     async def test_sex(self):
         self.assertTrue(await self.reported(person("Ada", 45, 65, sex="f"), v2(58.3), v2(58.3, 540)))
 
-    @bug("HM-1: SEX other than male or female is calculated as male until the impedance is there")
     async def test_wrong_values(self):
         with contextlib.suppress(AddOnEnded):
             await self.start(person("Ada", 45, 65, sex="f", height=165, age=52))
@@ -166,7 +161,6 @@ class People(AddOnTest):
         for values in self.of("Ada"):
             self.assertValues(values, basal_metabolism=1071.96)
 
-    @bug("HM-1: below 10 kg there is not even a weight, though the example options have a baby from 1 to 20 kg")
     async def test_baby(self):
         await self.start(person("Baby Sally", 1, 20, sex="female", height=50, age=1))
         await self.weigh(v2(8.5))

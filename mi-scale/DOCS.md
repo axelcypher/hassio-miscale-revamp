@@ -27,7 +27,7 @@ Option | Type | Required | Description
 --- | --- | --- | ---
 MISCALE_MAC | string | Yes | MAC address of your scale
 MQTT_PREFIX | string | No | MQTT topic prefix, defaults to `miscale`
-MQTT_HOST | string | Yes | MQTT server, defaults to `127.0.0.1`
+MQTT_HOST | string | Yes | MQTT server, defaults to `core-mosquitto` (the Mosquitto broker add-on). `127.0.0.1` does not work: the add-on has no access to the host network
 MQTT_USERNAME | string | No | Username for MQTT server (comment out if not required)
 MQTT_PASSWORD | string | No | Password for MQTT (comment out if not required)
 MQTT_PORT | int | No | Port of your MQTT server, defaults to 1883
@@ -41,10 +41,12 @@ Auto-gender selection/config: this is used to create the calculations such as BM
 Here is the logic used to assign a measured weight to a user:
 - If the weight is within the range of a user's defined values for GT and LT, then it will be assigned (published) to that user.
 - If the weight matches two separate user ranges, it will only be assigned to the first user that matched. So don't create overlapping ranges!
+- If the weight matches nobody, the measurement is dropped with an error in the log.
+- Below 10 kg only the weight is published, without BMI and the other values.
 
 User Option | Type | Required | Description
 --- | --- | --- | ---
-GT | int | Yes | Greater Than - Weight must be greater than this value; this will be the lower limit for the weight range of the user
+GT | int | Yes | Greater Than - Weight must be this value or greater; this will be the lower limit for the weight range of the user
 LT | int | Yes | Less Than - Weight must be less than this value; this will be the upper limit for the weight range of the user
 SEX | string | Yes | Gender of the user (male / female)
 NAME | string | Yes | Name of the user

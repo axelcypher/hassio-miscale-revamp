@@ -1,5 +1,5 @@
 name: Xiaomi Mi Scale
-version: "0.3.11"
+version: "0.3.12"
 slug: xiaomi_mi_scale
 description: Read weight measurements from a Xiaomi bathroom scale via Bluetooth (BLE)
 url: https://github.com/axelcypher/hassio-miscale-revamp/tree/main/mi-scale
@@ -9,14 +9,10 @@ arch:
 - aarch64
 homeassistant_api: true
 panel_admin: false
-host_network: true
-privileged:
-- NET_ADMIN
-- SYS_ADMIN
 options:
   MISCALE_MAC: '00:00:00:00:00:00'
   MQTT_PREFIX: miscale
-  MQTT_HOST: '127.0.0.1'
+  MQTT_HOST: core-mosquitto
   MQTT_USERNAME: user
   MQTT_PASSWORD: passwd
   MQTT_PORT: 1883
